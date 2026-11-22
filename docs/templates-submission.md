@@ -32,6 +32,7 @@ creator and accepts batches of four.
 4. Inbound reply to team inbox
 5. Form to welcome message
 6. Weezevent ticket holders
+7. Branching survey
 
 The form comes late because it has three nodes, and n8n asks more of short workflows: "a trigger connected to a single
 action" needs "more context or reusable logic". If it is refused, nothing else depends on it. Weezevent comes last: its
@@ -190,16 +191,63 @@ API is reserved to Weezevent partners, so a reviewer may not be able to run it.
   RCS card reached a phone on SFR, and the email arrived through the account's SMTP channel. Bi-way refuses an email
   address with a `+` or a top-level domain longer than four letters (`.paris`): use another address to test.
 
+### 7. Branching survey
+
+- **File**: [`examples/branching-survey.json`](../examples/branching-survey.json), 43 nodes, with
+  [`examples/branching-survey-questions.csv`](../examples/branching-survey-questions.csv) as the example Questions tab
+- **Title**: Run a branching RCS customer survey from Google Sheets with Bi-way and an AI reply reader
+- **Short description**: Send a survey written in Google Sheets to a customer panel by RCS, file every answer in the
+  sheet, and let an AI model read typed replies, note questions for your team and log every message.
+- **Categories (proposal)**: Market Research, AI
+- **Also needed**: a Google Sheet with the tabs `Questions`, `Panel`, `Log` and `Conversations`
+  ([described here](../examples/README.md#branching-survey-the-sheet)) and a Google Sheets credential; an Anthropic
+  credential for Claude Haiku 5.5, or another chat model; an SMTP credential; an n8n reachable over HTTPS for the
+  answers.
+- **Screenshot**: [`examples/images/branching-survey.png`](../examples/images/branching-survey.png)
+
+**Long description**
+
+> Collect customer feedback by RCS without a survey tool. You write the survey in a Google Sheet: questions, choices
+> and the next step of each choice. A first run builds it in Bi-way, which then runs the branches by itself: each
+> tapped button brings the next question at once. Every morning, the people of the panel not contacted yet are saved
+> as Bi-way contacts and get the first message, which asks whether they agree to answer.
+>
+> n8n files each answer in the sheet, one row per person and one column per question. When someone types instead of
+> tapping, an AI model reads the reply against the pending question: it files the matching choice or the open answer
+> with a short personal reply, notes questions and callback requests for your team, asks again when the reply is
+> unclear, and ends the survey politely for someone it does not concern. Every message, both ways, goes to a Log tab,
+> and your team gets a summary every evening.
+>
+> Limits: RCS only reaches French mobile operators; phones without RCS get an SMS with a link to the Bi-way web chat,
+> where the same buttons work. Replies to the SMS itself do not reach n8n. Only the question and the typed reply go to
+> the AI model, never the name or the phone number.
+
+**Tested**
+
+- **Code nodes.** 86 checks run outside n8n, on the example survey and on a second one with a consent step and two
+  end steps.
+- **AI reading, without sending.** 56 sample replies, in English and French, read by Claude Haiku 5.5 with
+  the shipped instructions: casual yes and no, lukewarm replies to the neutral choice, "don't know" to Not sure,
+  "never" and "wrong number" ending the survey, a question inside an answer noted for the team.
+- **Run with real sends (2026-11-22).** The JSON as shipped, with the sheet, credentials and contact group set, on
+  n8n 2.45.4 self-hosted reached through a temporary tunnel, with 0.3.0: first on a Bi-way test account, then on a
+  second account with its own RCS agent, four phones, one without RCS. Seen: the build (7 templates, 11 keyword
+  replies, a scenario of 7 steps), the first message and its fallback SMS with the web chat link, taps by RCS and in
+  the web chat, typed choices, open answers with a personal reply, a question noted for the team, a callback request
+  with the survey going on, the Log and Conversations tabs, the contacts saved with their names.
+- **Not run for real.** "No" at the first message, STOP during a survey and "never" (covered by the checks above), and
+  the daily summary email.
+
 ## Checks
 
 ### Against n8n's rules
 
-Checked by script on the six files, then in the editor on the screenshots.
+Checked by script on the seven files, then in the editor on the screenshots.
 
 | Rule | State |
 |---|---|
 | English | Yes |
-| One yellow note, top left, 100 to 300 words, with `### How it works`, `### Setup`, `### Customization` | Yes: 237 to 296 words |
+| One yellow note, top left, 100 to 300 words, with `### How it works`, `### Setup`, `### Customization` | Yes: 237 to 297 words |
 | Who it helps, the result, the limits | Yes, in the note and repeated above |
 | From four nodes: white notes over the nodes, short `##` title, under 50 words | Yes. The form has three nodes and none |
 | Community node: package, tested version, installation link | Yes |
@@ -253,3 +301,6 @@ named in the notes, 0.3.0, is published since 2026-11-04.
       updated it: the creation was not run on Cloud
 - [x] Imported once more on n8n Cloud 3.1.0 (2026-11-09): the six templates, as on `main`, with only the credentials,
       sheet, addresses, event ID and links set
+- [x] Branching survey: done on 2026-11-22 on n8n 2.45.4 self-hosted with 0.3.0, see
+      [above](#7-branching-survey). Not on n8n Cloud: the trial space had ended. The daily summary email was not sent
+      for real

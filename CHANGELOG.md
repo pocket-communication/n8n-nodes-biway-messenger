@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Added
+
+- **Examples › Branching survey**: a survey written in a Google Sheet, sent by RCS to a customer panel after a first
+  message asking whether they agree to answer. Bi-way runs the branches from the buttons; n8n files each answer, saves
+  the people as contacts with their names, and logs every message in the sheet. Typed replies are read by an AI model
+  (Claude Haiku 5.5 through n8n's Anthropic node): it files the choice or the open answer with a short personal reply,
+  notes questions and callback requests for the team, asks again when unclear, and ends the survey for someone it does
+  not concern. A daily summary goes to the team. Only the question and the typed reply go to the AI model.
+
 ### Changed
 
 - **Examples › Weezevent ticket holders**: Weezevent API v3, with the participants and their form

@@ -1,0 +1,2034 @@
+{
+	"name": "Bi-way: branching RCS survey with AI for typed replies",
+	"nodes": [
+		{
+			"parameters": {
+				"content": "### How it works\nSends a branching RCS survey, written in Google Sheets, to a customer panel and files the answers there: one row per person, one column per question. The first message asks whether they agree to answer: Yes starts the survey, No ends it politely.\n\nBi-way runs the scenario: a tapped button brings the next question at once, and n8n files the answer. Typed replies go to an AI model, which files the choice or the open answer with a short personal reply, notes questions and callback requests for your team, or ends the survey for someone it does not concern. Every message is logged, and your team gets a daily summary.\n\n**Limits:** RCS reaches French mobile operators only; other phones get an SMS with a link to the Bi-way web chat. SMS replies do not reach n8n. Only the question and the typed reply go to the AI, never the name or the number.\n\n### Setup\n1. Install the verified **Bi-way** community node (`n8n-nodes-biway-messenger`, [instructions](https://github.com/pocket-communication/n8n-nodes-biway-messenger#installation)). Tested with 0.3.0 on n8n 2.45.4.\n2. Add a **Bi-Way API** credential (RCS needs a launched agent: RCS Agent › Get Status) and pick the contact group in **Save the contact**.\n3. Create a Google Sheet from the [example](https://github.com/pocket-communication/n8n-nodes-biway-messenger/blob/main/examples/branching-survey-questions.csv): tabs **Questions** (first row: the first message), **Panel** (`Phone` as plain text, `First name`, `Last name`, `Status`, `Notes`, `Updated`), an empty **Log**, and **Conversations** with `=QUERY(Log!A:H, \"select * where A is not null order by B, C, H\", 1)` in A1. Replace `YOUR_SHEET_ID`.\n4. Add Anthropic and SMTP credentials, and replace `team@example.com`.\n5. Run **Build the survey** once, then publish (n8n must be reachable over HTTPS).\n\n### Customization\nChange the survey code, fallback SMS and Skip label in **Prepare the templates**, and the AI instructions in **Read the typed reply**.\n\n![Workflow overview](https://raw.githubusercontent.com/pocket-communication/n8n-nodes-biway-messenger/main/examples/images/branching-survey-nodes.png#full-width)",
+				"height": 980,
+				"width": 680
+			},
+			"id": "e869c4a8-f4c2-4d3b-a1ad-e15f1c679918",
+			"name": "Overview",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				-780,
+				-140
+			]
+		},
+		{
+			"parameters": {
+				"content": "## Build the survey\nRun once by hand. Creates a Bi-way template for each step of the Questions tab, links each button to its next step, then creates the scenario. Running it again creates a second scenario.",
+				"height": 300,
+				"width": 1900,
+				"color": 7
+			},
+			"id": "94fe381c-e01f-484a-a1dc-b298901432ac",
+			"name": "Section 1",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				-50,
+				-140
+			]
+		},
+		{
+			"parameters": {
+				"content": "## Send it to the panel\nEvery morning, saves the people of the Panel tab not contacted yet as Bi-way contacts with their name, sends them the first question and logs it. Bi-way runs the rest of the scenario.",
+				"height": 340,
+				"width": 1780,
+				"color": 7
+			},
+			"id": "1d337d02-e1bf-469c-a869-7b364bfef34c",
+			"name": "Section 2",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				-50,
+				220
+			]
+		},
+		{
+			"parameters": {
+				"content": "## File each answer\nA tapped button goes to its column: Bi-way has already sent the next question. STOP ends the survey. Typed text goes to the AI. Each message goes to the Log, with the question Bi-way sends next as the Questions tab sets it.",
+				"height": 560,
+				"width": 1700,
+				"color": 7
+			},
+			"id": "577040a1-0639-4707-a0c4-4e44952295c6",
+			"name": "Section 3",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				-50,
+				600
+			]
+		},
+		{
+			"parameters": {
+				"content": "## Read typed replies with AI\nThe AI compares the reply with the pending question. n8n then sends the next question, or notes a side question or a callback request and asks again, and logs the exchange.",
+				"height": 560,
+				"width": 1880,
+				"color": 7
+			},
+			"id": "6b09154f-607a-4d66-abcd-86546641518a",
+			"name": "Section 4",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				1780,
+				740
+			]
+		},
+		{
+			"parameters": {
+				"content": "## Daily summary\nEvery evening, your team gets the people by status, the answers to each question, who to call back, and who the survey did not concern.",
+				"height": 300,
+				"width": 1060,
+				"color": 7
+			},
+			"id": "87d6ce8f-33f7-432b-a0e7-40d321c1e623",
+			"name": "Section 5",
+			"type": "n8n-nodes-base.stickyNote",
+			"typeVersion": 1,
+			"position": [
+				-50,
+				1400
+			]
+		},
+		{
+			"parameters": {},
+			"id": "cc4a95f3-c26e-4627-aa30-ef373cbfa893",
+			"name": "Build the survey",
+			"type": "n8n-nodes-base.manualTrigger",
+			"typeVersion": 1,
+			"position": [
+				0,
+				0
+			]
+		},
+		{
+			"parameters": {
+				"documentId": {
+					"__rl": true,
+					"value": "YOUR_SHEET_ID",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": "Questions",
+					"mode": "name"
+				},
+				"options": {}
+			},
+			"id": "642b5de4-1602-4496-abd3-a59021524fbf",
+			"name": "Read the questions",
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.5,
+			"position": [
+				220,
+				0
+			]
+		},
+		{
+			"parameters": {
+				"jsCode": "// Survey code: prefix of every template title and button keyword in your Bi-way account.\n// Keywords are shared by the whole account, so give each survey its own code (letters and digits).\nconst SURVEY = 'SHOP';\n// SMS sent instead of the first question to phones without RCS. Bi-way adds the link to its\n// web chat, where the same buttons work, and the STOP mention: 114 characters at most here.\nconst FALLBACK_SMS = 'We have a short survey for you, it takes one minute. Answer in our chat:';\n// Label of the button that skips an open question.\nconst SKIP_LABEL = 'Skip';\n\nconst BUTTON_MAX = 25; // bytes: accented letters count twice\nconst BUTTONS_MAX = 11;\nconst list = (value) => String(value ?? '').split('|').map((part) => part.trim()).filter(Boolean);\nconst bytes = (text) => new TextEncoder().encode(text).length;\n\n// The first row is the first message, e.g. START asking whether they agree to answer. A row of\n// the type end closes the survey: END sets the status Completed, another one its own name\n// (DECLINED: Declined).\nconst rows = $input.all().map((item) => item.json).filter((row) => String(row.Step ?? '').trim() !== '');\nif (!rows.length) throw new Error('The Questions tab has no step');\nconst ids = rows.map((row) => String(row.Step).trim().toUpperCase());\nconst types = rows.map((row) => String(row.Type ?? '').trim().toLowerCase());\nconst known = new Set(ids);\nif (known.size !== ids.length) throw new Error('Two rows of the Questions tab have the same Step');\nif (!types.includes('end')) throw new Error('Add a row with Type end, e.g. Step END with the thank-you message');\nif (types[0] === 'end') throw new Error('The first row is the first message sent: it cannot be of the type end');\nif (!/^[A-Z0-9]+$/.test(SURVEY)) throw new Error('Use letters and digits only in the survey code');\n\nreturn rows.map((row, index) => {\n\tconst step = ids[index];\n\tconst type = types[index];\n\tconst question = String(row.Question ?? '').trim();\n\tconst where = `Step ${step}`;\n\tif (!/^[A-Z0-9]+$/.test(step)) throw new Error(`${where}: use letters and digits only, e.g. Q1`);\n\tif (!['choice', 'open', 'end'].includes(type)) throw new Error(`${where}: Type must be choice, open or end`);\n\tif (!question) throw new Error(`${where} has no question`);\n\n\tconst next = list(row.Next).map((target) => target.toUpperCase());\n\tif (type === 'end' && next.length) throw new Error(`${where}: an end step has no Next`);\n\tfor (const target of next) {\n\t\tif (!known.has(target)) throw new Error(`${where}: Next names an unknown step, ${target}`);\n\t}\n\tlet labels = [];\n\tif (type === 'choice') {\n\t\tlabels = list(row.Choices);\n\t\tif (!labels.length) throw new Error(`${where} has no choices`);\n\t\tif (next.length !== 1 && next.length !== labels.length) {\n\t\t\tthrow new Error(`${where}: give one Next for all choices, or one per choice`);\n\t\t}\n\t} else if (type === 'open') {\n\t\tlabels = [SKIP_LABEL];\n\t\tif (next.length !== 1) throw new Error(`${where}: an open question has one Next`);\n\t}\n\tif (labels.length > BUTTONS_MAX) throw new Error(`${where}: RCS allows ${BUTTONS_MAX} buttons at most`);\n\tfor (const label of labels) {\n\t\tif (bytes(label) > BUTTON_MAX) throw new Error(`${where}: '${label}' is longer than ${BUTTON_MAX} characters`);\n\t}\n\n\tconst keywords = labels.map((label, i) => `${SURVEY}_${step}_${type === 'open' ? 'SKIP' : i + 1}`);\n\tconst extra = {};\n\tif (labels.length) {\n\t\textra.suggestions = labels.map((text, i) => ({ text, postbackData: keywords[i], 'extra-type': 'reply' }));\n\t}\n\tif (index === 0) {\n\t\textra.alternate = { format: 'text', text: FALLBACK_SMS, sender: '36XXX', stop: '1', chat_url: '1', expire_time: '6' };\n\t}\n\treturn {\n\t\tjson: {\n\t\t\trow_number: row.row_number,\n\t\t\tsurvey: SURVEY,\n\t\t\tstep,\n\t\t\ttitle: `Survey ${SURVEY} ${step}`,\n\t\t\tbody: question,\n\t\t\textra,\n\t\t\tkeywords: keywords.join('|'),\n\t\t\tlinks: labels.map((label, i) => ({\n\t\t\t\tkeyword: keywords[i],\n\t\t\t\tlabel: `Survey ${SURVEY} ${step}: ${label}`,\n\t\t\t\ttarget: next.length === 1 ? next[0] : next[i],\n\t\t\t})),\n\t\t},\n\t};\n});"
+			},
+			"id": "3522c7a6-a5dc-4b45-a3d6-1c0770655b82",
+			"name": "Prepare the templates",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				440,
+				0
+			]
+		},
+		{
+			"parameters": {
+				"resource": "template",
+				"operation": "create",
+				"title": "={{ $json.title }}",
+				"subject": "={{ $json.title }}",
+				"content": "text",
+				"body": "={{ $json.body }}",
+				"ifExists": "useExisting",
+				"options": {
+					"extra": "={{ JSON.stringify($json.extra) }}"
+				}
+			},
+			"id": "f09f3476-62dd-4b53-af46-8df57b04a46b",
+			"name": "Create the templates",
+			"type": "n8n-nodes-biway-messenger.biway",
+			"typeVersion": 1,
+			"position": [
+				660,
+				0
+			]
+		},
+		{
+			"parameters": {
+				"jsCode": "// Pairs each created template with its step, in the order of the Questions tab.\nconst steps = $('Prepare the templates').all();\nreturn $input.all().map((item, index) => {\n\tconst step = steps[index].json;\n\tconst id = Number(item.json.id);\n\tif (!(id > 0)) throw new Error(`Bi-way returned no template ID for step ${step.step}`);\n\treturn { json: { row_number: step.row_number, 'Template ID': id, Keywords: step.keywords } };\n});"
+			},
+			"id": "88b25b6b-18f2-40b3-afdc-e94ab895b5f1",
+			"name": "Match templates to steps",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				880,
+				0
+			]
+		},
+		{
+			"parameters": {
+				"operation": "update",
+				"documentId": {
+					"__rl": true,
+					"value": "YOUR_SHEET_ID",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": "Questions",
+					"mode": "name"
+				},
+				"columns": {
+					"mappingMode": "autoMapInputData",
+					"value": {},
+					"matchingColumns": [
+						"row_number"
+					],
+					"schema": [
+						{
+							"id": "Step",
+							"displayName": "Step",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Question",
+							"displayName": "Question",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Type",
+							"displayName": "Type",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Choices",
+							"displayName": "Choices",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Next",
+							"displayName": "Next",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Template ID",
+							"displayName": "Template ID",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Keywords",
+							"displayName": "Keywords",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "row_number",
+							"displayName": "row_number",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "number",
+							"canBeUsedToMatch": true,
+							"readOnly": true,
+							"removed": false
+						}
+					]
+				},
+				"options": {}
+			},
+			"id": "3774d850-f94c-4975-af5a-8c11720e0e24",
+			"name": "Save the template IDs",
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.5,
+			"position": [
+				1100,
+				0
+			]
+		},
+		{
+			"parameters": {
+				"jsCode": "// One item per button: its keyword, and the template of the step it leads to.\nconst steps = $('Prepare the templates').all().map((item) => item.json);\nconst templates = {};\n$('Match templates to steps').all().forEach((item, index) => {\n\ttemplates[steps[index].step] = item.json['Template ID'];\n});\nreturn steps.flatMap((step) =>\n\tstep.links.map((link) => ({\n\t\tjson: { keyword: link.keyword, label: link.label, templateId: templates[link.target] },\n\t})),\n);"
+			},
+			"id": "51a3aee7-e191-4468-ac85-870d4a6aad87",
+			"name": "List the button links",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				1320,
+				0
+			]
+		},
+		{
+			"parameters": {
+				"resource": "rcs",
+				"operation": "createKeywordReply",
+				"label": "={{ $json.label }}",
+				"keyword": "={{ $json.keyword }}",
+				"templateId": {
+					"__rl": true,
+					"mode": "id",
+					"value": "={{ $json.templateId }}"
+				},
+				"ifExists": "useExisting",
+				"options": {}
+			},
+			"id": "f79fcf32-8978-4af7-a86c-3038591a47dd",
+			"name": "Link each button",
+			"type": "n8n-nodes-biway-messenger.biway",
+			"typeVersion": 1,
+			"position": [
+				1540,
+				0
+			]
+		},
+		{
+			"parameters": {
+				"resource": "scenario",
+				"operation": "create",
+				"title": "={{ 'Survey ' + $('Prepare the templates').first().json.survey }}",
+				"templateId": {
+					"__rl": true,
+					"mode": "id",
+					"value": "={{ $('Match templates to steps').first().json['Template ID'] }}"
+				},
+				"options": {}
+			},
+			"id": "99e1300a-0ccd-4096-af18-86a0ba2744c9",
+			"name": "Create the scenario",
+			"type": "n8n-nodes-biway-messenger.biway",
+			"typeVersion": 1,
+			"position": [
+				1760,
+				0
+			],
+			"executeOnce": true
+		},
+		{
+			"parameters": {
+				"rule": {
+					"interval": [
+						{
+							"field": "days",
+							"triggerAtHour": 10
+						}
+					]
+				}
+			},
+			"id": "883b9e88-e1fe-4370-ad43-269ce4ce38ee",
+			"name": "Every day at 10 am",
+			"type": "n8n-nodes-base.scheduleTrigger",
+			"typeVersion": 1.2,
+			"position": [
+				0,
+				360
+			]
+		},
+		{
+			"parameters": {
+				"documentId": {
+					"__rl": true,
+					"value": "YOUR_SHEET_ID",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": "Questions",
+					"mode": "name"
+				},
+				"options": {}
+			},
+			"id": "4d5b0012-62c7-4a08-a7c3-4ed8cd71a3d0",
+			"name": "Find the first question",
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.5,
+			"position": [
+				220,
+				360
+			]
+		},
+		{
+			"parameters": {
+				"documentId": {
+					"__rl": true,
+					"value": "YOUR_SHEET_ID",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": "Panel",
+					"mode": "name"
+				},
+				"options": {}
+			},
+			"id": "4c8d53a5-9cb4-456d-ac2a-3f28ff6e03eb",
+			"name": "Read the panel",
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.5,
+			"position": [
+				440,
+				360
+			],
+			"executeOnce": true
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "68129567-9ec5-45c0-ad75-5f0eb8621ccc",
+							"leftValue": "={{ $json.Status }}",
+							"rightValue": "",
+							"operator": {
+								"type": "string",
+								"operation": "empty",
+								"singleValue": true
+							}
+						},
+						{
+							"id": "ebb83c4d-3c36-4a80-af41-dfd7aa018f03",
+							"leftValue": "={{ $json.Phone }}",
+							"rightValue": "",
+							"operator": {
+								"type": "string",
+								"operation": "notEmpty",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"id": "44a5e2df-859a-4d85-a812-f892e4400108",
+			"name": "Not contacted yet",
+			"type": "n8n-nodes-base.filter",
+			"typeVersion": 2.2,
+			"position": [
+				660,
+				360
+			]
+		},
+		{
+			"parameters": {
+				"resource": "contact",
+				"operation": "create",
+				"contactColumns": {
+					"mappingMode": "defineBelow",
+					"value": {
+						"surname": "={{ $json['First name'] }}",
+						"name": "={{ $json['Last name'] }}",
+						"phone": "={{ $json.Phone }}"
+					},
+					"matchingColumns": [],
+					"schema": [
+						{
+							"id": "surname",
+							"displayName": "First Name",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": false
+						},
+						{
+							"id": "name",
+							"displayName": "Name",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": false
+						},
+						{
+							"id": "phone",
+							"displayName": "Phone (international format, e.g. +33612345678)",
+							"required": false,
+							"defaultMatch": true,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": false
+						}
+					]
+				},
+				"ifExists": "update",
+				"matchOn": "phone",
+				"options": {
+					"groupId": {
+						"__rl": true,
+						"value": "",
+						"mode": "list"
+					}
+				}
+			},
+			"id": "5929c36e-5c4f-435b-a3b5-efb4a1d4a6e3",
+			"name": "Save the contact",
+			"type": "n8n-nodes-biway-messenger.biway",
+			"typeVersion": 1,
+			"position": [
+				880,
+				360
+			],
+			"onError": "continueRegularOutput"
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "send",
+				"channel": "rcs",
+				"content": "text",
+				"source": "template",
+				"templateId": {
+					"__rl": true,
+					"mode": "id",
+					"value": "={{ $('Find the first question').first().json['Template ID'] }}"
+				},
+				"receiver": "={{ $('Not contacted yet').item.json.Phone }}",
+				"options": {}
+			},
+			"id": "11e438e1-0638-4794-a270-42bff848de11",
+			"name": "Start the survey",
+			"type": "n8n-nodes-biway-messenger.biway",
+			"typeVersion": 1,
+			"position": [
+				1100,
+				360
+			],
+			"onError": "continueRegularOutput"
+		},
+		{
+			"parameters": {
+				"operation": "update",
+				"documentId": {
+					"__rl": true,
+					"value": "YOUR_SHEET_ID",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": "Panel",
+					"mode": "name"
+				},
+				"columns": {
+					"mappingMode": "defineBelow",
+					"value": {
+						"row_number": "={{ $('Not contacted yet').item.json.row_number }}",
+						"Status": "={{ $json.error ? 'Failed' : 'Sent' }}",
+						"Updated": "={{ $now.toFormat('yyyy-MM-dd HH:mm') }}"
+					},
+					"matchingColumns": [
+						"row_number"
+					],
+					"schema": [
+						{
+							"id": "Phone",
+							"displayName": "Phone",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "First name",
+							"displayName": "First name",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Last name",
+							"displayName": "Last name",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Status",
+							"displayName": "Status",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Notes",
+							"displayName": "Notes",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Updated",
+							"displayName": "Updated",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "row_number",
+							"displayName": "row_number",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "number",
+							"canBeUsedToMatch": true,
+							"readOnly": true,
+							"removed": false
+						}
+					]
+				},
+				"options": {}
+			},
+			"id": "65ddbb71-2075-4681-a074-56dae2efd92f",
+			"name": "Mark as sent",
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.5,
+			"position": [
+				1320,
+				320
+			]
+		},
+		{
+			"parameters": {
+				"jsCode": "// One line of the Log tab per person the first question went to, or the reason it failed.\nconst people = $('Not contacted yet').all().map((item) => item.json);\nconst first = $('Find the first question').first().json;\nconst choices = String(first.Type ?? '').trim().toLowerCase() === 'choice'\n\t? String(first.Choices ?? '').split('|').map((part) => part.trim()).filter(Boolean)\n\t: [];\nconst text = `${String(first.Question ?? '').trim()}${choices.length ? ` [${choices.join(' · ')}]` : ''}`;\nconst time = $now.toFormat('yyyy-MM-dd HH:mm:ss');\nlet order = Date.now() * 100;\n\nreturn $input.all().map((item, index) => {\n\tconst person = people[index] ?? {};\n\tconst error = item.json.error;\n\treturn {\n\t\tjson: {\n\t\t\tDate: time,\n\t\t\t'First name': String(person['First name'] ?? '').trim(),\n\t\t\tPhone: String(person.Phone ?? '').trim(),\n\t\t\tFrom: 'Survey',\n\t\t\tMessage: text,\n\t\t\tStep: String(first.Step ?? '').trim().toUpperCase(),\n\t\t\tDetail: error ? `failed: ${String(error.message ?? error).slice(0, 200)}` : 'scheduled',\n\t\t\tOrder: order++,\n\t\t},\n\t};\n});"
+			},
+			"id": "8b52f148-ed18-465e-a459-818a0d994068",
+			"name": "First question for the log",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				1320,
+				460
+			]
+		},
+		{
+			"parameters": {
+				"operation": "append",
+				"documentId": {
+					"__rl": true,
+					"value": "YOUR_SHEET_ID",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": "Log",
+					"mode": "name"
+				},
+				"columns": {
+					"mappingMode": "autoMapInputData",
+					"value": {},
+					"matchingColumns": [],
+					"schema": [
+						{
+							"id": "Date",
+							"displayName": "Date",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "First name",
+							"displayName": "First name",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Phone",
+							"displayName": "Phone",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "From",
+							"displayName": "From",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Message",
+							"displayName": "Message",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Step",
+							"displayName": "Step",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Detail",
+							"displayName": "Detail",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Order",
+							"displayName": "Order",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						}
+					]
+				},
+				"options": {
+					"cellFormat": "RAW",
+					"useAppend": true
+				}
+			},
+			"id": "bd803d8d-1326-431f-a377-27b6d3014ba7",
+			"name": "Log the first question",
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.5,
+			"position": [
+				1540,
+				460
+			]
+		},
+		{
+			"parameters": {
+				"events": [
+					"MESSENGER_DELIVERY"
+				]
+			},
+			"id": "600db925-6535-4acb-abd9-96f908a67cf1",
+			"name": "Reply received",
+			"type": "n8n-nodes-biway-messenger.biwayTrigger",
+			"typeVersion": 1,
+			"position": [
+				0,
+				760
+			],
+			"webhookId": "a7806423-a247-4aef-a416-f0ee0b1269b1"
+		},
+		{
+			"parameters": {
+				"documentId": {
+					"__rl": true,
+					"value": "YOUR_SHEET_ID",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": "Panel",
+					"mode": "name"
+				},
+				"options": {}
+			},
+			"id": "2354a3e6-a5c5-42c1-a4fb-e10c12d0af32",
+			"name": "Look up the panel",
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.5,
+			"position": [
+				220,
+				760
+			],
+			"executeOnce": true
+		},
+		{
+			"parameters": {
+				"documentId": {
+					"__rl": true,
+					"value": "YOUR_SHEET_ID",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": "Questions",
+					"mode": "name"
+				},
+				"options": {}
+			},
+			"id": "7fc3b4df-7a74-42ce-a00c-b087f63cc55a",
+			"name": "Look up the questions",
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.5,
+			"position": [
+				440,
+				760
+			],
+			"executeOnce": true
+		},
+		{
+			"parameters": {
+				"jsCode": "// Finds who answered and what. A tapped survey button becomes the update of its column; typed\n// text goes to the AI with the question still waiting for an answer; anything else stops here.\n// Each kept message also gets its lines for the Log tab.\nconst panel = $('Look up the panel').all().map((item) => item.json);\nconst questions = $('Look up the questions').all().map((item) => item.json)\n\t.filter((row) => String(row.Step ?? '').trim() !== '');\nconst now = $now.toFormat('yyyy-MM-dd HH:mm');\nconst time = $now.toFormat('yyyy-MM-dd HH:mm:ss');\nlet order = Date.now() * 100;\n\nconst list = (value) => String(value ?? '').split('|').map((part) => part.trim()).filter(Boolean);\nconst stepOf = (row) => String(row.Step).trim().toUpperCase();\nconst typeOf = (row) => String(row.Type ?? '').trim().toLowerCase();\n// Phone numbers compared as digits with the country code: +33 6…, 0033 6… and 06… match.\nconst digits = (phone) => {\n\tlet value = String(phone ?? '').replace(/[^\\d+]/g, '');\n\tif (value.startsWith('+')) value = value.slice(1);\n\telse if (value.startsWith('00')) value = value.slice(2);\n\telse if (value.startsWith('0')) value = `33${value.slice(1)}`;\n\treturn value;\n};\n// The web chat sends typed text as HTML.\nconst plain = (text) => String(text ?? '')\n\t.replace(/<br\\s*\\/?>/gi, '\\n').replace(/<[^>]*>/g, ' ')\n\t.replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>')\n\t.replace(/&quot;/g, '\"').replace(/&#0?39;|&apos;/g, \"'\").replace(/&amp;/g, '&')\n\t.replace(/\\s+/g, ' ').trim();\n\nconst steps = new Map(questions.map((row) => [stepOf(row), row]));\nconst first = questions.length ? stepOf(questions[0]) : '';\n// Status after reaching an end step: END completes the survey, another one gives its own name.\nconst ends = Object.fromEntries(questions.filter((row) => typeOf(row) === 'end').map((row) => {\n\tconst step = stepOf(row);\n\treturn [step, step === 'END' ? 'Completed' : `${step.charAt(0)}${step.slice(1).toLowerCase()}`];\n}));\nconst statusAfter = (next) => ends[next] ?? 'In progress';\nconst templates = Object.fromEntries(questions.map((row) => [stepOf(row), Number(row['Template ID'])]));\n// What each step says, as the Log shows it: the question, then its choices.\nconst texts = Object.fromEntries(questions.map((row) => {\n\tconst choices = typeOf(row) === 'choice' ? list(row.Choices) : [];\n\treturn [stepOf(row), `${String(row.Question ?? '').trim()}${choices.length ? ` [${choices.join(' · ')}]` : ''}`];\n}));\nconst nextOf = (row, index) => {\n\tconst next = list(row.Next).map((target) => target.toUpperCase());\n\treturn next.length === 1 ? next[0] : next[index];\n};\n// Survey keywords, as Build the survey wrote them: keyword → step and choice (-1 for Skip).\nconst keywords = new Map();\nfor (const row of questions) {\n\tlist(row.Keywords).forEach((keyword, index) => {\n\t\tconst upper = keyword.toUpperCase();\n\t\tkeywords.set(upper, { step: stepOf(row), index: upper.endsWith('_SKIP') ? -1 : index });\n\t});\n}\n// The question waiting for an answer: follow the answers given from the first step.\nconst pending = (person) => {\n\tlet step = first;\n\tconst seen = new Set();\n\twhile (step && !(step in ends) && !seen.has(step)) {\n\t\tseen.add(step);\n\t\tconst row = steps.get(step);\n\t\tif (!row) return null;\n\t\tconst answer = String(person[step] ?? '').trim();\n\t\tif (answer === '') return step;\n\t\tconst index = typeOf(row) === 'choice'\n\t\t\t? list(row.Choices).findIndex((choice) => choice.toLowerCase() === answer.toLowerCase())\n\t\t\t: 0;\n\t\tstep = nextOf(row, Math.max(index, 0));\n\t}\n\treturn step;\n};\n// One line of the Log tab. Order sorts the lines of one exchange that share the same second.\nconst line = (person, from, message, step, detail) => ({\n\tDate: time,\n\t'First name': String(person['First name'] ?? '').trim(),\n\tPhone: String(person.Phone ?? '').trim(),\n\tFrom: from,\n\tMessage: message,\n\tStep: step,\n\tDetail: detail,\n\tOrder: order++,\n});\n\nconst out = [];\nfor (const item of $('Reply received').all()) {\n\tconst event = item.json;\n\tconst person = panel.find((row) => digits(row.Phone) !== '' && digits(row.Phone) === digits(event.address));\n\tif (!person) continue;\n\tif (!['Sent', 'In progress'].includes(String(person.Status ?? '').trim())) continue;\n\tconst keyword = String(event.keyword ?? '').toUpperCase();\n\tconst reply = plain(event.message);\n\n\tif (keyword) {\n\t\tconst hit = keywords.get(keyword);\n\t\t// A button of another workflow, or a second tap: the first answer counts.\n\t\tif (!hit || String(person[hit.step] ?? '').trim() !== '') continue;\n\t\tconst row = steps.get(hit.step);\n\t\tconst next = nextOf(row, Math.max(hit.index, 0));\n\t\tconst label = hit.index < 0 ? '(skipped)' : list(row.Choices)[hit.index];\n\t\tconst log = [line(person, 'Contact', reply || label, hit.step, 'button')];\n\t\t// Bi-way sends the next step by itself: n8n does not see that message, the Log shows its text.\n\t\tif (next && texts[next] !== undefined) log.push(line(person, 'Bi-way', texts[next], next, 'after the button'));\n\t\tout.push({\n\t\t\tjson: {\n\t\t\t\tpatch: {\n\t\t\t\t\trow_number: person.row_number,\n\t\t\t\t\t[hit.step]: label,\n\t\t\t\t\tStatus: statusAfter(next),\n\t\t\t\t\tUpdated: now,\n\t\t\t\t},\n\t\t\t\tlog,\n\t\t\t},\n\t\t});\n\t\tcontinue;\n\t}\n\tif (/^(stop|nosms|no sms)/i.test(reply)) {\n\t\t// Bi-way unsubscribes the number by itself.\n\t\tout.push({\n\t\t\tjson: {\n\t\t\t\tpatch: { row_number: person.row_number, Status: 'Unsubscribed', Updated: now },\n\t\t\t\tlog: [line(person, 'Contact', reply, pending(person) ?? '', 'STOP: unsubscribed by Bi-way')],\n\t\t\t},\n\t\t});\n\t\tcontinue;\n\t}\n\tconst step = pending(person);\n\tif (!reply || !step || step in ends) continue;\n\tconst row = steps.get(step);\n\tconst type = typeOf(row);\n\tconst choices = type === 'choice' ? list(row.Choices) : [];\n\tout.push({\n\t\tjson: {\n\t\t\tneedsAi: true,\n\t\t\trow_number: person.row_number,\n\t\t\tphone: person.Phone,\n\t\t\tname: String(person['First name'] ?? '').trim(),\n\t\t\tnotes: String(person.Notes ?? '').trim(),\n\t\t\tstep,\n\t\t\ttype,\n\t\t\tchoices,\n\t\t\tnext: list(row.Next).map((target) => target.toUpperCase()),\n\t\t\ttemplates,\n\t\t\ttexts,\n\t\t\tends,\n\t\t\treply,\n\t\t\t// Only the question and the reply reach the AI: no name, no phone number, no notes.\n\t\t\tprompt: [\n\t\t\t\t`Question: ${String(row.Question ?? '').trim()}`,\n\t\t\t\t`Type: ${type}`,\n\t\t\t\t...(choices.length ? ['Choices:', ...choices.map((choice, i) => `${i + 1}. ${choice}`)] : []),\n\t\t\t\t`Customer reply: ${reply}`,\n\t\t\t].join('\\n'),\n\t\t},\n\t});\n}\nreturn out;"
+			},
+			"id": "11fcb7ab-aa73-401d-a513-419f52509904",
+			"name": "Understand the reply",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				660,
+				760
+			]
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "dfa5a2ac-1177-469e-a1ab-f365a76e5c19",
+							"leftValue": "={{ $json.needsAi === true }}",
+							"rightValue": "",
+							"operator": {
+								"type": "boolean",
+								"operation": "true",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"id": "6f5c6cb1-52a1-4715-a9f2-ec37f597c4bf",
+			"name": "Typed text?",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [
+				880,
+				760
+			]
+		},
+		{
+			"parameters": {
+				"mode": "runOnceForEachItem",
+				"jsCode": "// Only the Panel columns go to Google Sheets: anything else would become a new column there.\nreturn { json: $json.patch };"
+			},
+			"id": "3fca66dc-d6bb-4316-ab81-e30d730ccd32",
+			"name": "Keep the tap columns",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				1100,
+				880
+			]
+		},
+		{
+			"parameters": {
+				"operation": "update",
+				"documentId": {
+					"__rl": true,
+					"value": "YOUR_SHEET_ID",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": "Panel",
+					"mode": "name"
+				},
+				"columns": {
+					"mappingMode": "autoMapInputData",
+					"value": {},
+					"matchingColumns": [
+						"row_number"
+					],
+					"schema": [
+						{
+							"id": "Phone",
+							"displayName": "Phone",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "First name",
+							"displayName": "First name",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Last name",
+							"displayName": "Last name",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Status",
+							"displayName": "Status",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Notes",
+							"displayName": "Notes",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Updated",
+							"displayName": "Updated",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "row_number",
+							"displayName": "row_number",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "number",
+							"canBeUsedToMatch": true,
+							"readOnly": true,
+							"removed": false
+						}
+					]
+				},
+				"options": {}
+			},
+			"id": "6e911d22-6e3c-4810-a9e5-1ba70c768f99",
+			"name": "Save the tapped answer",
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.5,
+			"position": [
+				1320,
+				880
+			]
+		},
+		{
+			"parameters": {
+				"fieldToSplitOut": "log",
+				"options": {}
+			},
+			"id": "398cd45c-cf70-412e-a251-db0aea853e23",
+			"name": "Split the tap log",
+			"type": "n8n-nodes-base.splitOut",
+			"typeVersion": 1,
+			"position": [
+				1100,
+				1040
+			]
+		},
+		{
+			"parameters": {
+				"operation": "append",
+				"documentId": {
+					"__rl": true,
+					"value": "YOUR_SHEET_ID",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": "Log",
+					"mode": "name"
+				},
+				"columns": {
+					"mappingMode": "autoMapInputData",
+					"value": {},
+					"matchingColumns": [],
+					"schema": [
+						{
+							"id": "Date",
+							"displayName": "Date",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "First name",
+							"displayName": "First name",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Phone",
+							"displayName": "Phone",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "From",
+							"displayName": "From",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Message",
+							"displayName": "Message",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Step",
+							"displayName": "Step",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Detail",
+							"displayName": "Detail",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Order",
+							"displayName": "Order",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						}
+					]
+				},
+				"options": {
+					"cellFormat": "RAW",
+					"useAppend": true
+				}
+			},
+			"id": "e6bd2488-e3de-403a-a412-98a38cff477a",
+			"name": "Log the tap",
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.5,
+			"position": [
+				1320,
+				1040
+			]
+		},
+		{
+			"parameters": {
+				"text": "={{ $json.prompt }}",
+				"schemaType": "manual",
+				"inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"kind\": {\n      \"type\": \"string\",\n      \"enum\": [\n        \"choice\",\n        \"answer\",\n        \"skip\",\n        \"call_back\",\n        \"off_topic\",\n        \"unclear\",\n        \"not_concerned\"\n      ],\n      \"description\": \"What the reply is\"\n    },\n    \"choice\": {\n      \"type\": \"number\",\n      \"description\": \"Number of the matching choice, from 1; 0 when kind is not choice\"\n    },\n    \"follow_up\": {\n      \"type\": \"boolean\",\n      \"description\": \"True when the customer asks something the team must answer or do\"\n    },\n    \"reply\": {\n      \"type\": \"string\",\n      \"description\": \"Message for the customer, see the instructions; empty when none is needed\"\n    }\n  },\n  \"required\": [\n    \"kind\",\n    \"choice\",\n    \"follow_up\",\n    \"reply\"\n  ]\n}",
+				"options": {
+					"systemPromptTemplate": "You read the replies to a short customer survey sent by text message. You get the pending question, its type, its choices, and what the customer typed.\nPick one kind:\n- choice: the question has choices and the reply picks one, by its words, its meaning or its number. A casual yes or no counts (\"sure\", \"yeah\", \"of course\", \"nope\", \"not really\"). A lukewarm or indifferent reply (\"why not\", \"maybe\", \"I don't mind\") picks the neutral choice when there is one, such as \"No opinion\"; without one, a lukewarm agreement picks yes. Put the choice number in choice.\n- answer: the question is open and the reply tells us anything, even briefly, even a question or a request about products.\n- skip: the question is open and the customer does not want to answer.\n- call_back: the customer wants to talk to someone, complains or needs help.\n- off_topic: a real question or remark that does not answer a choice question, or a question about the survey itself.\n- unclear: the reply fits several choices or none, and is neither a question nor a remark.\n- not_concerned: the customer says the survey does not concern them: they have never been a customer, it is the wrong person or the wrong number.\n\nSet follow_up to true when the customer asks something the team must answer or do (a product, opening hours, an order…), whatever the kind; otherwise false.\n\nExamples:\n- \"why not\", choices Yes, No, No opinion: choice, No opinion.\n- \"why not\", choices Yes, No: choice, Yes.\n- \"yeah sure\": choice, Yes.\n- \"yes, and are you open on holidays?\", choices Yes, No: choice, Yes, follow_up.\n- \"do you sell gift cards?\" to a choice question: off_topic, follow_up.\n- \"more parking please\" to an open question: answer.\n- \"do you have red t-shirts?\" to an open question: answer, follow_up.\n- \"no thanks\" to an open question: skip.\n- \"can someone call me?\": call_back.\n- \"hmm\": unclear.\n- \"never\", to a question about how often they visit: not_concerned.\n- \"wrong number\": not_concerned.\n\nWrite reply in the customer's language, warm and relaxed:\n- answer: one short sentence that reacts to what they said. Do not thank them for the survey: a closing message comes later.\n- call_back, off_topic, unclear, not_concerned: one or two sentences that acknowledge what they said. For call_back, say that the team will get back to them. For unclear, say kindly that you are not sure what they mean. For not_concerned, thank them, apologize for the trouble and say that the survey stops here.\n- choice and skip: leave reply empty, unless follow_up is true.\n- When follow_up is true, say that the team has noted it and will get back to them.\nNever repeat the question or its choices, and give no instructions, numbers or other contact: after your message comes the next question, or the same one again, except for not_concerned. Never promise anything else and never ask for personal data."
+				}
+			},
+			"id": "d70dce70-c7dc-469c-a246-0c9b2d3031ae",
+			"name": "Read the typed reply",
+			"type": "@n8n/n8n-nodes-langchain.informationExtractor",
+			"typeVersion": 1.2,
+			"position": [
+				1860,
+				900
+			]
+		},
+		{
+			"parameters": {
+				"model": {
+					"__rl": true,
+					"mode": "list",
+					"value": "claude-haiku-5-5",
+					"cachedResultName": "Claude Haiku 5.5"
+				},
+				"options": {}
+			},
+			"id": "c2eca6b5-921b-4dab-a9a5-c0ee6a1862fb",
+			"name": "Claude Haiku 5.5",
+			"type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+			"typeVersion": 1.6,
+			"position": [
+				1880,
+				1120
+			]
+		},
+		{
+			"parameters": {
+				"jsCode": "// Turns what the AI read into the row update, the messages to send and the lines of the Log tab.\n// Answers are stored as typed: the AI only decides what the reply is. A side question goes to\n// Notes; a call back request too, flagged in the Call back column, and the survey goes on.\nconst typed = $('Typed text?').all(0);\nconst now = $now.toFormat('yyyy-MM-dd HH:mm');\nconst time = $now.toFormat('yyyy-MM-dd HH:mm:ss');\nlet order = Date.now() * 100;\nconst addNote = (notes, text) => [String(notes ?? '').trim(), text].filter(Boolean).join(' | ').slice(-500);\n\nreturn $input.all().map((item, index) => {\n\tconst ask = typed[index].json;\n\tconst reading = item.json.output ?? {};\n\tlet kind = String(reading.kind ?? 'unclear');\n\tconst choice = Number(reading.choice ?? 0);\n\t// The customer asked something the team must answer or do: noted, whatever the kind.\n\tconst followUp = reading.follow_up === true;\n\tconst patch = { row_number: ask.row_number, Updated: now };\n\tconst send = { phone: ask.phone, reply: String(reading.reply ?? '').trim(), templateId: 0 };\n\tconst line = (from, message, step, detail) => ({\n\t\tDate: time,\n\t\t'First name': ask.name ?? '',\n\t\tPhone: String(ask.phone ?? '').trim(),\n\t\tFrom: from,\n\t\tMessage: message,\n\t\tStep: step,\n\t\tDetail: detail,\n\t\tOrder: order++,\n\t});\n\tlet readAs = kind;\n\tlet sent = null;\n\tconst statusAfter = (next) => ask.ends?.[next] ?? (next === 'END' ? 'Completed' : 'In progress');\n\t// A filed answer: the AI's short reply goes first when it reacts to an open answer or to a\n\t// question for the team, then the next step.\n\tconst answer = (value, next, keepReply) => {\n\t\tpatch[ask.step] = value;\n\t\tpatch.Status = statusAfter(next);\n\t\tif (!keepReply && !followUp) send.reply = '';\n\t\tsend.templateId = ask.templates[next];\n\t\tsent = { step: next, detail: next in (ask.ends ?? { END: 1 }) ? 'end' : 'next question' };\n\t};\n\tconst askAgain = (fallback) => {\n\t\tsend.reply = send.reply || fallback;\n\t\tsend.templateId = ask.templates[ask.step];\n\t\tsent = { step: ask.step, detail: 'question again' };\n\t};\n\n\tif (kind === 'choice' && ask.type === 'choice' && choice >= 1 && choice <= ask.choices.length) {\n\t\treadAs = `choice: ${ask.choices[choice - 1]}`;\n\t\tanswer(ask.choices[choice - 1], ask.next.length === 1 ? ask.next[0] : ask.next[choice - 1]);\n\t} else if (kind === 'answer' && ask.type === 'open') {\n\t\tanswer(ask.reply, ask.next[0], true);\n\t} else if (kind === 'skip' && ask.type === 'open') {\n\t\tanswer('(skipped)', ask.next[0]);\n\t} else if (kind === 'call_back') {\n\t\t// Noted for the team, and the survey goes on with the same question.\n\t\tpatch.Notes = addNote(ask.notes, `CALL BACK — ${ask.step}: ${ask.reply}`);\n\t\tpatch['Call back'] = 'Yes';\n\t\tpatch.Status = 'In progress';\n\t\taskAgain('Thank you. Someone from our team will get back to you.');\n\t} else if (kind === 'not_concerned') {\n\t\t// Never a customer, wrong person or wrong number: the survey ends, the team checks the panel.\n\t\tpatch.Notes = addNote(ask.notes, `NOT CONCERNED — ${ask.step}: ${ask.reply}`);\n\t\tpatch.Status = 'Not concerned';\n\t\tsend.reply = send.reply || 'Thank you, and sorry for the trouble. The survey stops here.';\n\t} else if (kind === 'off_topic') {\n\t\t// A real question or remark: noted for the team, a short answer, then the same question.\n\t\tpatch.Notes = addNote(ask.notes, `${ask.step}: ${ask.reply}`);\n\t\taskAgain('Thank you for your message. Here is the question again.');\n\t} else {\n\t\t// Unclear, or a reading that does not fit the question: nothing noted, the same question.\n\t\tkind = 'unclear';\n\t\treadAs = 'unclear';\n\t\taskAgain(\"Sorry, I'm not sure what you mean.\");\n\t}\n\n\t// A question for the team in an answer, a choice or an unclear reply: noted too. Side\n\t// questions, call backs and people not concerned already have their note.\n\tif (followUp && !('Notes' in patch)) patch.Notes = addNote(ask.notes, `${ask.step}: ${ask.reply}`);\n\n\tconst log = [line('Contact', ask.reply, ask.step, `typed, read as ${readAs}${followUp ? ', noted for the team' : ''}`)];\n\tconst aiDetail = { call_back: 'team to call back', not_concerned: 'survey ended' }[kind] ?? (followUp ? 'noted for the team' : '');\n\tif (send.reply) log.push(line('AI', send.reply, ask.step, aiDetail));\n\tif (sent && send.templateId > 0) log.push(line('n8n', ask.texts?.[sent.step] ?? sent.step, sent.step, sent.detail));\n\treturn { json: { patch, send, log } };\n});"
+			},
+			"id": "b3a0bb10-bca0-4716-a51c-d421c4d6cf10",
+			"name": "Plan the answer",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				2140,
+				900
+			]
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "c1385899-e322-42c7-a6cc-c97a2b0efb54",
+							"leftValue": "={{ $json.send.reply }}",
+							"rightValue": "",
+							"operator": {
+								"type": "string",
+								"operation": "notEmpty",
+								"singleValue": true
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"id": "abf9f6e3-e1eb-47cd-a7c3-3feedd3adaf1",
+			"name": "Reply first?",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [
+				2360,
+				900
+			]
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "send",
+				"channel": "rcs",
+				"content": "text",
+				"source": "raw",
+				"body": "={{ $json.send.reply }}",
+				"receiver": "={{ $json.send.phone }}",
+				"options": {},
+				"rcsFallback": "none"
+			},
+			"id": "c54b8ace-2746-4de1-ad2f-1305722325c6",
+			"name": "Send the AI reply",
+			"type": "n8n-nodes-biway-messenger.biway",
+			"typeVersion": 1,
+			"position": [
+				2580,
+				820
+			]
+		},
+		{
+			"parameters": {
+				"conditions": {
+					"options": {
+						"caseSensitive": true,
+						"leftValue": "",
+						"typeValidation": "strict",
+						"version": 2
+					},
+					"conditions": [
+						{
+							"id": "e1fea1da-3563-44db-a9b6-8a698b729989",
+							"leftValue": "={{ $('Plan the answer').item.json.send.templateId }}",
+							"rightValue": 0,
+							"operator": {
+								"type": "number",
+								"operation": "gt"
+							}
+						}
+					],
+					"combinator": "and"
+				},
+				"options": {}
+			},
+			"id": "ba85136b-2acc-4637-a361-e398a0b37d13",
+			"name": "Ask again?",
+			"type": "n8n-nodes-base.if",
+			"typeVersion": 2.2,
+			"position": [
+				2800,
+				820
+			]
+		},
+		{
+			"parameters": {
+				"resource": "message",
+				"operation": "send",
+				"channel": "rcs",
+				"content": "text",
+				"source": "template",
+				"templateId": {
+					"__rl": true,
+					"mode": "id",
+					"value": "={{ $('Plan the answer').item.json.send.templateId }}"
+				},
+				"receiver": "={{ $('Plan the answer').item.json.send.phone }}",
+				"options": {},
+				"rcsFallback": "none"
+			},
+			"id": "f8c53d9b-4aa9-4c39-a137-7aca61f99c49",
+			"name": "Send the question",
+			"type": "n8n-nodes-biway-messenger.biway",
+			"typeVersion": 1,
+			"position": [
+				3020,
+				960
+			]
+		},
+		{
+			"parameters": {
+				"mode": "runOnceForEachItem",
+				"jsCode": "// Only the columns of the Panel tab go to Google Sheets.\nreturn { json: $('Plan the answer').item.json.patch };"
+			},
+			"id": "8fc71c30-77d6-4ae7-aef1-1151064a1bc2",
+			"name": "Keep the sheet columns",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				3240,
+				960
+			]
+		},
+		{
+			"parameters": {
+				"operation": "update",
+				"documentId": {
+					"__rl": true,
+					"value": "YOUR_SHEET_ID",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": "Panel",
+					"mode": "name"
+				},
+				"columns": {
+					"mappingMode": "autoMapInputData",
+					"value": {},
+					"matchingColumns": [
+						"row_number"
+					],
+					"schema": [
+						{
+							"id": "Phone",
+							"displayName": "Phone",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "First name",
+							"displayName": "First name",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Last name",
+							"displayName": "Last name",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Status",
+							"displayName": "Status",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Notes",
+							"displayName": "Notes",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Updated",
+							"displayName": "Updated",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "row_number",
+							"displayName": "row_number",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "number",
+							"canBeUsedToMatch": true,
+							"readOnly": true,
+							"removed": false
+						}
+					]
+				},
+				"options": {}
+			},
+			"id": "dbf27a0c-aec8-43ed-aa3e-729daed711dd",
+			"name": "Save the typed answer",
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.5,
+			"position": [
+				3460,
+				960
+			]
+		},
+		{
+			"parameters": {
+				"fieldToSplitOut": "log",
+				"options": {}
+			},
+			"id": "01c1afbd-b4e8-4f12-a47d-31a4739bebd5",
+			"name": "Split the reply log",
+			"type": "n8n-nodes-base.splitOut",
+			"typeVersion": 1,
+			"position": [
+				2360,
+				1140
+			]
+		},
+		{
+			"parameters": {
+				"operation": "append",
+				"documentId": {
+					"__rl": true,
+					"value": "YOUR_SHEET_ID",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": "Log",
+					"mode": "name"
+				},
+				"columns": {
+					"mappingMode": "autoMapInputData",
+					"value": {},
+					"matchingColumns": [],
+					"schema": [
+						{
+							"id": "Date",
+							"displayName": "Date",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "First name",
+							"displayName": "First name",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Phone",
+							"displayName": "Phone",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "From",
+							"displayName": "From",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Message",
+							"displayName": "Message",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Step",
+							"displayName": "Step",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Detail",
+							"displayName": "Detail",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						},
+						{
+							"id": "Order",
+							"displayName": "Order",
+							"required": false,
+							"defaultMatch": false,
+							"display": true,
+							"type": "string",
+							"canBeUsedToMatch": true
+						}
+					]
+				},
+				"options": {
+					"cellFormat": "RAW",
+					"useAppend": true
+				}
+			},
+			"id": "b29b0be2-60f3-41ba-a06c-9ed3caceaa62",
+			"name": "Log the typed reply",
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.5,
+			"position": [
+				2580,
+				1140
+			]
+		},
+		{
+			"parameters": {
+				"rule": {
+					"interval": [
+						{
+							"field": "days",
+							"triggerAtHour": 18
+						}
+					]
+				}
+			},
+			"id": "0060ff3e-8a26-4d12-a4e0-207246ca6879",
+			"name": "Every day at 6 pm",
+			"type": "n8n-nodes-base.scheduleTrigger",
+			"typeVersion": 1.2,
+			"position": [
+				0,
+				1540
+			]
+		},
+		{
+			"parameters": {
+				"documentId": {
+					"__rl": true,
+					"value": "YOUR_SHEET_ID",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": "Panel",
+					"mode": "name"
+				},
+				"options": {}
+			},
+			"id": "89891e77-9957-4eaa-a8cf-ab74dcdfd3ca",
+			"name": "Panel for the summary",
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.5,
+			"position": [
+				220,
+				1540
+			]
+		},
+		{
+			"parameters": {
+				"documentId": {
+					"__rl": true,
+					"value": "YOUR_SHEET_ID",
+					"mode": "id"
+				},
+				"sheetName": {
+					"__rl": true,
+					"value": "Questions",
+					"mode": "name"
+				},
+				"options": {}
+			},
+			"id": "77a76229-108b-4571-af70-0e883f429fa4",
+			"name": "Questions for the summary",
+			"type": "n8n-nodes-base.googleSheets",
+			"typeVersion": 4.5,
+			"position": [
+				440,
+				1540
+			],
+			"executeOnce": true
+		},
+		{
+			"parameters": {
+				"jsCode": "// Builds the daily summary: people by status, then the answers to each question.\nconst people = $('Panel for the summary').all().map((item) => item.json);\nconst questions = $('Questions for the summary').all().map((item) => item.json)\n\t.filter((row) => String(row.Step ?? '').trim() !== '');\nconst list = (value) => String(value ?? '').split('|').map((part) => part.trim()).filter(Boolean);\n\nconst byStatus = {};\nfor (const person of people) {\n\tconst status = String(person.Status ?? '').trim() || 'Not contacted yet';\n\tbyStatus[status] = (byStatus[status] ?? 0) + 1;\n}\nconst lines = [`Panel: ${people.length} people`];\nfor (const [status, count] of Object.entries(byStatus)) lines.push(`  ${status}: ${count}`);\n\nfor (const row of questions) {\n\tconst step = String(row.Step).trim().toUpperCase();\n\tconst type = String(row.Type ?? '').trim().toLowerCase();\n\tif (type === 'end') continue;\n\tconst answers = people.map((person) => String(person[step] ?? '').trim()).filter(Boolean);\n\tlines.push('', `${step}. ${String(row.Question ?? '').trim()} (${answers.length} answers)`);\n\tif (type === 'choice') {\n\t\tfor (const choice of list(row.Choices)) {\n\t\t\tconst count = answers.filter((answer) => answer.toLowerCase() === choice.toLowerCase()).length;\n\t\t\tlines.push(`  ${choice}: ${count}`);\n\t\t}\n\t} else {\n\t\tconst written = answers.filter((answer) => answer !== '(skipped)');\n\t\tif (answers.length > written.length) lines.push(`  Skipped: ${answers.length - written.length}`);\n\t\tfor (const answer of written.slice(-20)) lines.push(`  - ${answer}`);\n\t}\n}\n// To call back: flagged in the Call back column (earlier rows: the status To call back).\nconst toCallBack = (person) => String(person['Call back'] ?? '').trim().toLowerCase() === 'yes'\n\t|| String(person.Status ?? '').trim() === 'To call back';\nconst callBack = people.filter(toCallBack);\nif (callBack.length) {\n\tlines.push('', 'To call back:');\n\tfor (const person of callBack) {\n\t\tlines.push(`  ${String(person['First name'] ?? '').trim()} ${person.Phone}: ${String(person.Notes ?? '').trim()}`);\n\t}\n}\n// Side questions and remarks noted by the AI, for the people the team does not have to call back.\n// People the survey did not concern (never a customer, wrong number): to take out of the panel.\nconst notConcerned = people.filter((person) => String(person.Status ?? '').trim() === 'Not concerned');\nif (notConcerned.length) {\n\tlines.push('', 'Not concerned — check the panel:');\n\tfor (const person of notConcerned) {\n\t\tlines.push(`  ${String(person['First name'] ?? '').trim()} ${person.Phone}: ${String(person.Notes ?? '').trim()}`);\n\t}\n}\nconst noted = people.filter((person) => String(person.Notes ?? '').trim() !== '' && !toCallBack(person)\n\t&& String(person.Status ?? '').trim() !== 'Not concerned');\nif (noted.length) {\n\tlines.push('', 'Notes from customers:');\n\tfor (const person of noted) {\n\t\tlines.push(`  ${String(person['First name'] ?? '').trim()} ${person.Phone}: ${String(person.Notes ?? '').trim()}`);\n\t}\n}\nreturn [{\n\tjson: {\n\t\tsubject: `Survey summary: ${byStatus.Completed ?? 0} completed out of ${people.length}`,\n\t\ttext: lines.join('\\n'),\n\t},\n}];"
+			},
+			"id": "c4410c63-0561-4789-ac66-65d95f873e61",
+			"name": "Count the answers",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [
+				660,
+				1540
+			]
+		},
+		{
+			"parameters": {
+				"fromEmail": "n8n@example.com",
+				"toEmail": "team@example.com",
+				"subject": "={{ $json.subject }}",
+				"emailFormat": "text",
+				"text": "={{ $json.text }}",
+				"options": {}
+			},
+			"id": "259911ef-a628-43c8-aa10-eb4b1a8265e6",
+			"name": "Email the summary",
+			"type": "n8n-nodes-base.emailSend",
+			"typeVersion": 2.1,
+			"position": [
+				880,
+				1540
+			]
+		}
+	],
+	"pinData": {},
+	"connections": {
+		"Build the survey": {
+			"main": [
+				[
+					{
+						"node": "Read the questions",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Read the questions": {
+			"main": [
+				[
+					{
+						"node": "Prepare the templates",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Prepare the templates": {
+			"main": [
+				[
+					{
+						"node": "Create the templates",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Create the templates": {
+			"main": [
+				[
+					{
+						"node": "Match templates to steps",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Match templates to steps": {
+			"main": [
+				[
+					{
+						"node": "Save the template IDs",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Save the template IDs": {
+			"main": [
+				[
+					{
+						"node": "List the button links",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"List the button links": {
+			"main": [
+				[
+					{
+						"node": "Link each button",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Link each button": {
+			"main": [
+				[
+					{
+						"node": "Create the scenario",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Every day at 10 am": {
+			"main": [
+				[
+					{
+						"node": "Find the first question",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Find the first question": {
+			"main": [
+				[
+					{
+						"node": "Read the panel",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Read the panel": {
+			"main": [
+				[
+					{
+						"node": "Not contacted yet",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Not contacted yet": {
+			"main": [
+				[
+					{
+						"node": "Save the contact",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Save the contact": {
+			"main": [
+				[
+					{
+						"node": "Start the survey",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Start the survey": {
+			"main": [
+				[
+					{
+						"node": "Mark as sent",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "First question for the log",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"First question for the log": {
+			"main": [
+				[
+					{
+						"node": "Log the first question",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Reply received": {
+			"main": [
+				[
+					{
+						"node": "Look up the panel",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Look up the panel": {
+			"main": [
+				[
+					{
+						"node": "Look up the questions",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Look up the questions": {
+			"main": [
+				[
+					{
+						"node": "Understand the reply",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Understand the reply": {
+			"main": [
+				[
+					{
+						"node": "Typed text?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Keep the tap columns": {
+			"main": [
+				[
+					{
+						"node": "Save the tapped answer",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Split the tap log": {
+			"main": [
+				[
+					{
+						"node": "Log the tap",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Typed text?": {
+			"main": [
+				[
+					{
+						"node": "Read the typed reply",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Keep the tap columns",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Split the tap log",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Claude Haiku 5.5": {
+			"ai_languageModel": [
+				[
+					{
+						"node": "Read the typed reply",
+						"type": "ai_languageModel",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Read the typed reply": {
+			"main": [
+				[
+					{
+						"node": "Plan the answer",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Plan the answer": {
+			"main": [
+				[
+					{
+						"node": "Reply first?",
+						"type": "main",
+						"index": 0
+					},
+					{
+						"node": "Split the reply log",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Reply first?": {
+			"main": [
+				[
+					{
+						"node": "Send the AI reply",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Send the question",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Send the AI reply": {
+			"main": [
+				[
+					{
+						"node": "Ask again?",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Ask again?": {
+			"main": [
+				[
+					{
+						"node": "Send the question",
+						"type": "main",
+						"index": 0
+					}
+				],
+				[
+					{
+						"node": "Keep the sheet columns",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Send the question": {
+			"main": [
+				[
+					{
+						"node": "Keep the sheet columns",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Keep the sheet columns": {
+			"main": [
+				[
+					{
+						"node": "Save the typed answer",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Split the reply log": {
+			"main": [
+				[
+					{
+						"node": "Log the typed reply",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Every day at 6 pm": {
+			"main": [
+				[
+					{
+						"node": "Panel for the summary",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Panel for the summary": {
+			"main": [
+				[
+					{
+						"node": "Questions for the summary",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Questions for the summary": {
+			"main": [
+				[
+					{
+						"node": "Count the answers",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Count the answers": {
+			"main": [
+				[
+					{
+						"node": "Email the summary",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"active": false,
+	"settings": {
+		"executionOrder": "v1"
+	},
+	"meta": {
+		"templateCredsSetupCompleted": false
+	},
+	"tags": []
+}

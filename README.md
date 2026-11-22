@@ -316,6 +316,7 @@ RCS agent, switch their Bi-way nodes to an SMS channel (Content Text instead of 
 | [Inbound reply to team inbox](examples/inbound-to-team-inbox.json) | Routes customer replies to the right team by keyword. |
 | [Form to welcome message](examples/form-welcome-message.json) | Creates or updates the contact from a form and sends a welcome message. |
 | [Weezevent ticket holders](examples/weezevent-ticket-holders.json) | Fetches the new participants of a Weezevent event, saves them as contacts and sends them an RCS message, or an email when the registration form does not ask for their phone number. Needs a Weezevent API key: Weezevent grants them to its partners, ask them for one. |
+| [Branching survey](examples/branching-survey.json) | Sends a branching survey written in Google Sheets to a customer panel, files each answer, reads typed replies with an AI model and logs every message. Needs an Anthropic API key. |
 
 ## Compatibility
 

@@ -1,0 +1,8 @@
+Step,Question,Type,Choices,Next,Template ID,Keywords
+START,"Hello! We have a short survey for you, it takes one minute. Would you like to answer it?",choice,Yes|No,Q1|DECLINED,,
+Q1,How often do you visit our shop?,choice,Every week|Every month|Less often|Not sure,Q2|Q2|Q1B|Q2,,
+Q1B,What would make you come more often?,open,,Q2,,
+Q2,Would you like us to open on Sunday mornings?,choice,Yes|No|No opinion,Q3,,
+Q3,Anything else you would like to tell us?,open,,END,,
+DECLINED,"No problem, thank you! Have a nice day.",end,,,,
+END,Thank you for your answers! They help us a lot.,end,,,,

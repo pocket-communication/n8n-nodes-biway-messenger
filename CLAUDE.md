@@ -103,7 +103,8 @@ Audit details: [docs/verification-checklist.md](docs/verification-checklist.md).
 ### Phase 3 — Example workflows (`examples/`)
 File names already linked from the README: `appointment-reminder.json` (reminder and reply, merged
 for n8n's template library), `review-request.json`, `order-notifications.json`, `inbound-to-team-inbox.json`,
-`form-welcome-message.json`, `weezevent-ticket-holders.json`.
+`form-welcome-message.json`, `weezevent-ticket-holders.json`, `branching-survey.json` (with
+`branching-survey-questions.csv`, the example Questions tab).
 - [x] Appointment reminder with quick replies, and the reply workflow (no online rebooking)
 - [x] Review request with routing
 - [x] E-commerce order notifications (card, tracking button, SMS fallback)
@@ -224,3 +225,7 @@ for n8n's template library), `review-request.json`, `order-notifications.json`, 
 - [x] n8n Cloud 3.1.0 (2026-11-09): 0.3.0 installed from the nodes panel, credential test, RCS card and
       Bi-way Trigger through the Cloud webhook; all six templates passed as shipped
       (`docs/templates-submission.md`). The WooCommerce credential needed Include Credentials in Query
+- [x] Branching survey (2026-11-22): Bi-way runs the branches, n8n files the answers in Google Sheets,
+      Claude Haiku 5.5 reads typed replies through n8n's Information Extractor, every message goes to a
+      Log tab. Run with real sends on n8n 2.45.4 self-hosted (the Cloud trial had ended), two Bi-way
+      accounts, four phones; overview note kept under 300 words. Not yet submitted
