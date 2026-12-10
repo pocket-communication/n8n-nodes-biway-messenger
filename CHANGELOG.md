@@ -1,9 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.4.0
 
 ### Added
 
+- **Contact › Find**: returns the contacts that match a list of conditions on their columns, and
+  creates none: for example the people behind the phone number of a received message (a family can
+  share one number).
+- **Entry › List**: lists the records of an entry type, a contact group or a saved selection that
+  match a list of conditions: for example the coming appointments of a contact.
+- Both take the conditions of the Bi-way API filters: a column (prefixed with the entry type, as in
+  `appointment.begin`, to compare dates and numbers), one of 24 tests (from *Is Exactly* to *Is In
+  The Future*), a value, and *And* / *Or* between conditions. **Options › Filters (JSON)** takes a
+  whole filter for nested groups, with an optional sort. **Limit** is always sent, as Bi-way applies
+  none.
 - **Examples › Branching survey**: a survey written in a Google Sheet, sent by RCS to a customer panel after a first
   message asking whether they agree to answer. Bi-way runs the branches from the buttons; n8n files each answer, saves
   the people as contacts with their names, and logs every message in the sheet. Typed replies are read by an AI model

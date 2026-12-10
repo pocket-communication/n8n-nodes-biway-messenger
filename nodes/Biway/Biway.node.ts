@@ -11,6 +11,7 @@ import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workf
 import { assetFields, assetOperations } from './descriptions/AssetDescription';
 import { contactFields, contactOperations } from './descriptions/ContactDescription';
 import { entryFields, entryOperations } from './descriptions/EntryDescription';
+import { filterConditions } from './descriptions/FilterConditions';
 import { messageFields, messageOperations } from './descriptions/MessageDescription';
 import { rcsFields, rcsOperations } from './descriptions/RcsDescription';
 import { scenarioFields, scenarioOperations } from './descriptions/ScenarioDescription';
@@ -19,6 +20,8 @@ import {
 	biwayApiCall,
 	biwayApiRequest,
 	biwayListAll,
+	buildEntryFilters,
+	type EntryConditionInput,
 	locatorValue,
 	type MessageContent,
 	normalizeKeyword,
@@ -1074,14 +1077,72 @@ const getEntry: Handler = async function (i) {
 	return normalizeResponse(response.body);
 };
 
+/**
+ * Reads COLLECTION /file/entry for one source, with the shared filter grammar. Returns the matching
+ * records (0..n), each as its own output item. No record is created. `limit` is always sent, as the
+ * service applies no default.
+ */
+async function collectEntries(
+	this: IExecuteFunctions,
+	i: number,
+	source: IDataObject,
+): Promise<IDataObject[]> {
+	const limit = Number(this.getNodeParameter('limit', i, 50)) || 50;
+	const options = this.getNodeParameter('queryOptions', i, {}) as IDataObject;
+	const rows = (this.getNodeParameter('conditions.condition', i, []) ?? []) as IDataObject[];
+	const advanced = jsonParameter.call(this, options.filtersJson, i, 'Filters (JSON)');
+
+	const group: IDataObject = { ...source, limit };
+	const sortBy = String(options.sortBy ?? '').trim();
+	if (sortBy) {
+		group.sort_by = sortBy;
+		group.sort_dir = (options.sortDir as string) || 'asc';
+	}
+
+	const body: IDataObject = { groups: [group] };
+	const filters = buildEntryFilters(rows as EntryConditionInput[], advanced);
+	if (filters) {
+		body.filters = filters;
+	}
+
+	const found = await biwayApiRequest.call(this, 'COLLECTION', '/file/entry', body, undefined, i);
+	return Array.isArray(found) ? (found as IDataObject[]) : [];
+}
+
+const findContacts: Handler = async function (i) {
+	return collectEntries.call(this, i, { mode: 'type', id: 'contact', column: 'all' });
+};
+
+const listEntries: Handler = async function (i) {
+	const mode = String(this.getNodeParameter('sourceMode', i, 'type') ?? 'type');
+	const id = String(this.getNodeParameter('sourceId', i, '') ?? '').trim();
+	const column = String(this.getNodeParameter('sourceColumn', i, 'all') ?? 'all').trim() || 'all';
+	if (!id) {
+		throw new NodeOperationError(this.getNode(), 'The source needs an ID', {
+			itemIndex: i,
+			description:
+				"Give the entry type (e.g. 'appointment'), or the id of a group or a saved selection.",
+		});
+	}
+	if (mode === 'type' && !/^[A-Za-z0-9_-]+$/.test(id) && !/^\d+$/.test(id)) {
+		throw new NodeOperationError(this.getNode(), `'${id}' is not an entry type`, {
+			itemIndex: i,
+			description:
+				"Use the type name as Bi-way names it ('appointment', 'contact'…) or its numeric id.",
+		});
+	}
+	return collectEntries.call(this, i, { mode, id, column });
+};
+
 const HANDLERS: Record<string, Record<string, Handler>> = {
 	asset: { upload: uploadAsset },
 	contact: {
 		create: createContact,
 		createGroup: createContactGroup,
+		find: findContacts,
 		importFile: importContactFile,
 	},
-	entry: { get: getEntry },
+	entry: { get: getEntry, list: listEntries },
 	message: { send: sendMessage, broadcast: broadcastMessage },
 	rcs: { createKeywordReply, getStatus: getRcsStatus },
 	scenario: {
@@ -1134,6 +1195,7 @@ export class Biway implements INodeType {
 			...contactFields,
 			...entryOperations,
 			...entryFields,
+			...filterConditions,
 			...messageOperations,
 			...messageFields,
 			...rcsOperations,

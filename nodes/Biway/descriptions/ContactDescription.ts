@@ -25,6 +25,12 @@ export const contactOperations: INodeProperties[] = [
 				action: 'Create contact group',
 			},
 			{
+				name: 'Find',
+				value: 'find',
+				description: 'Find the contacts matching a list of conditions, without creating any',
+				action: 'Find contacts',
+			},
+			{
 				name: 'Import File',
 				value: 'importFile',
 				description: 'Import contacts from a file, in an import format of your account',
@@ -38,6 +44,16 @@ export const contactOperations: INodeProperties[] = [
 const contactGroupOption = contactGroupLocator();
 
 export const contactFields: INodeProperties[] = [
+	// ── Find ─────────────────────────────────────────────────────────────────────────────────────
+	{
+		displayName:
+			'Returns the contacts of your account that match the conditions below, and creates none. Use the phone number in international format (e.g. +33612345678) to recognize a caller — several contacts can share one number (a family). The condition columns come from your Bi-way account.',
+		name: 'findNotice',
+		type: 'notice',
+		default: '',
+		displayOptions: showFor(['find']),
+	},
+
 	// ── Create ───────────────────────────────────────────────────────────────────────────────────
 	{
 		displayName:

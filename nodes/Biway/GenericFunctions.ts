@@ -298,6 +298,57 @@ export function parseJsonParameter(value: unknown): IDataObject | IDataObject[] 
 		: undefined;
 }
 
+/** One condition row of a Contact › Find or Entry › List operation. */
+export interface EntryConditionInput {
+	name?: string;
+	precision?: string;
+	value?: unknown;
+	comparison?: string;
+}
+
+/** Tests that read no value: a value sent with them is ignored, so none is built. */
+const VALUELESS_PRECISIONS = new Set([
+	'exists',
+	'not_exists',
+	'empty',
+	'not_empty',
+	'is_in_the_future',
+	'is_in_the_past',
+]);
+
+/**
+ * Builds the `filters` object of COLLECTION /file/entry from the node's condition rows.
+ * An advanced JSON value wins over the rows: a full `{comparison, fields}` object is used as is,
+ * a bare array is wrapped as its `fields`. A row without a column name or a test is skipped, and a
+ * value is sent only for the tests that read one. Returns undefined when there is nothing to filter.
+ */
+export function buildEntryFilters(
+	conditions: EntryConditionInput[],
+	advanced?: IDataObject | IDataObject[] | undefined,
+): IDataObject | undefined {
+	if (advanced !== undefined) {
+		return Array.isArray(advanced) ? { comparison: 'none', fields: advanced } : advanced;
+	}
+	const fields: IDataObject[] = [];
+	for (const condition of conditions) {
+		const name = String(condition.name ?? '').trim();
+		const precision = String(condition.precision ?? '').trim();
+		if (!name || !precision) {
+			continue;
+		}
+		const field: IDataObject = {
+			comparison: fields.length === 0 ? 'none' : condition.comparison || 'and',
+			name,
+			precision,
+		};
+		if (!VALUELESS_PRECISIONS.has(precision)) {
+			field.value = condition.value ?? '';
+		}
+		fields.push(field);
+	}
+	return fields.length ? { comparison: 'none', fields } : undefined;
+}
+
 // ── Dates ────────────────────────────────────────────────────────────────────────────────────────
 
 const BIWAY_TIME_ZONE = 'Europe/Paris';

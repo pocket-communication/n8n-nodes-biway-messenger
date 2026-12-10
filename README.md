@@ -163,8 +163,10 @@ Until the agent is launched:
 | Asset | Upload | Uploads a file to your Bi-way gallery (2 MB for images and documents, 30 MB for videos). Returns its ID, to show it in a card or attach it to an email. |
 | Contact | Create | Creates a contact from the columns of your account. Recognizes an existing contact by the column you pick in **Match On Column** (the phone number by default, or the email address, a customer number…) and, by default, returns it instead of creating a duplicate (or updates it, or stops). |
 | Contact | Create Group | Creates a contact group. Reuses the group with the same name by default. |
+| Contact | Find | Returns the contacts that match a list of conditions on their columns, and creates none: for example the people behind the phone number of a received message (a family can share one number). |
 | Contact | Import File | Imports contacts from a file into a group, in one of the import formats of your account (XLS by default; the CSV format of Bi-way is tab-separated). The import runs in the background: the node returns the ID of the import task. |
 | Entry | Get | Returns a record of your account from its type and ID (`booking`, `contact`…), such as the `entry` of a share request received by the Bi-way Trigger. |
+| Entry | List | Lists the records of an entry type, a contact group or a saved selection that match a list of conditions: for example the coming appointments of a contact. |
 | RCS Agent | Create Keyword Reply | Replies with a template when a customer taps a Suggested Reply button that carries the keyword. A keyword typed in the conversation does not trigger it: catch typed messages with the Bi-way Trigger. Reuses the reply to the same keyword by default. |
 | RCS Agent | Get Status | Returns the state of your RCS declaration and of your RCS agent at each operator, and the next step to take. |
 | RCS Scenario | Create, Get, Get Many, Activate, Deactivate, Delete | Manages the scenarios of your RCS agent (see [RCS scenarios](#rcs-scenarios)). Create, Get and Get Many return a simplified output unless you turn **Simplify** off. Delete removes the scenario only, not its templates nor its keyword replies. |
@@ -188,6 +190,12 @@ Good to know:
   Addresses typed in Broadcast are not saved as contacts.
 - **Personalization tags** work for contacts and contact groups: write a contact column between
   brackets, for example `Hello [surname]` for the first name of a Bi-way contact.
+- **Conditions of Contact › Find and Entry › List** follow the filters of the Bi-way API. Each
+  condition names a **Column Name** (prefix it with the entry type, as in `appointment.begin`, to
+  compare it as a date or a number), a **Test** (*Is Exactly*, *Contains*, *Is One Of*, *Is In The
+  Future*…) and a **Value**; **Combine With** links it to the condition above with *And* or *Or*.
+  For nested groups, write the whole filter in **Options › Filters (JSON)**. **Limit** is always
+  sent (50 by default): Bi-way applies none.
 - **Picking items**: templates, contact groups, scenarios and gallery files are chosen **From List**
   (search by name or ID) or **By ID**, for example to map an ID returned by an earlier node.
 - **Dates** are sent to Bi-way in the Europe/Paris time zone, to the minute. A date without time zone

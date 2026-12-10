@@ -93,9 +93,12 @@ L'interface de n8n est en anglais ; voici les opérations sous leur nom dans n8n
   joindre à un e-mail.
 - **Contact** : créer un contact (reconnu par la colonne de votre choix, le téléphone par défaut,
   pour éviter les doublons),
-  créer un groupe, importer un fichier Excel (ou un autre format d'import de votre compte).
+  créer un groupe, importer un fichier Excel (ou un autre format d'import de votre compte),
+  retrouver les contacts qui répondent à des conditions sur leurs colonnes, sans en créer (par
+  exemple les personnes qui portent le numéro d'un message reçu).
 - **Entry** : relire une fiche de votre compte (une réservation, un contact…), par exemple celle
-  d'une demande reçue sur un de vos liens de partage.
+  d'une demande reçue sur un de vos liens de partage ; lister les fiches d'un type, d'un groupe ou
+  d'une sélection qui répondent à des conditions (par exemple les prochains rendez-vous d'un contact).
 - **RCS Agent** : créer une réponse automatique à un mot-clé, connaître l'état de votre service de
   chat RCS chez chaque opérateur.
 - **RCS Scenario** : créer, consulter, activer, désactiver, supprimer et démarrer des scénarios de
