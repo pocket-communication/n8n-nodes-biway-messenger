@@ -239,5 +239,8 @@ for n8n's template library), `review-request.json`, `order-notifications.json`, 
 - [x] Version 0.4.0 (2026-12-10): Contact › Find and Entry › List, conditions in the grammar of
       `COLLECTION /file/entry` (`descriptions/FilterConditions.ts`); tag `0.4.0` pushed by Claude at
       the maintainer's request after `main` (GitHub and gogs) and a green CI, published by OIDC. First
-      user: the RCS assistant demo on a self-hosted n8n 2.49.9. The official scanner was not run here
-      on 0.4.0
+      user: the RCS assistant demo on a self-hosted n8n 2.49.9. Official scanner 1.6.1 green on 0.4.0
+      (provenance, source `9fe79af`); its 5 lint warnings are the same on 0.3.0 (rules new in 1.x):
+      three optional trigger filters outside a collection, kept on purpose (empty means all; moving
+      them would change the parameter paths of existing workflows), and the Match On Column hint
+      over 120 characters, shortened after 0.4.0

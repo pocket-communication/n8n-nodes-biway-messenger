@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Contact › Create**: shorter hint under **Match On Column**, within the 120 characters of n8n's
+  scanner.
+
 ## 0.4.0
 
 ### Added

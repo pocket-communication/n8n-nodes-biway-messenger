@@ -123,7 +123,7 @@ export const contactFields: INodeProperties[] = [
 		default: 'phone',
 		description:
 			'Choose from the list, or specify an ID using an <a href="https://docs.n8n.io/code/expressions/">expression</a>',
-		hint: 'Column of your account that recognizes an existing contact: the phone number by default, or the email address, a customer number…',
+		hint: 'Column that recognizes an existing contact: the phone number by default, or the email address, a customer number…',
 		displayOptions: {
 			show: { ...showFor(['create']).show, ifExists: ['fail', 'update', 'useExisting'] },
 		},
