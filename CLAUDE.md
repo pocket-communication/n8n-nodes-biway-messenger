@@ -48,7 +48,14 @@ Programmatic style, built on the `npm create @n8n/node` template.
   `getNodeParameter(..., { extractValue: true })` throws *Could not find property* when the field is
   hidden by `displayOptions`, even with a fallback: read it only in the case that shows it.
 - No runtime dependency, no `process.env`, no file system access (verification rules).
-- Never publish to npm, push a tag or submit to the Creator Portal: the maintainer does it.
+- Releases: Claude pushes the version tag when the maintainer asks for the release (since 0.4.0):
+  version in `package.json` and `package-lock.json` (version fields only), CHANGELOG "Unreleased"
+  renamed to the version, `npm run lint` and `npx tsc --noEmit`, commit, push `main` to `origin`
+  (GitHub) **and** `gogs`, wait for a green CI on that commit (public API
+  `…/actions/runs?head_sha=<sha>`), then `git tag <version>` and push it to both remotes. The
+  Publish workflow publishes to npm through OIDC. Never run `npm publish` or `npm run release`
+  locally (it would bump the version again and rewrite the CHANGELOG). The Creator Portal and the
+  GitHub Releases are the maintainer's.
 
 ## Commands
 
@@ -229,3 +236,8 @@ for n8n's template library), `review-request.json`, `order-notifications.json`, 
       Claude Haiku 5.5 reads typed replies through n8n's Information Extractor, every message goes to a
       Log tab. Run with real sends on n8n 2.45.4 self-hosted (the Cloud trial had ended), two Bi-way
       accounts, four phones; overview note kept under 300 words. Not yet submitted
+- [x] Version 0.4.0 (2026-12-10): Contact › Find and Entry › List, conditions in the grammar of
+      `COLLECTION /file/entry` (`descriptions/FilterConditions.ts`); tag `0.4.0` pushed by Claude at
+      the maintainer's request after `main` (GitHub and gogs) and a green CI, published by OIDC. First
+      user: the RCS assistant demo on a self-hosted n8n 2.49.9. The official scanner was not run here
+      on 0.4.0
